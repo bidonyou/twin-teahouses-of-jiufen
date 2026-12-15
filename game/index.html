@@ -3,497 +3,781 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Twin Teahouses of Jiufen — a spot-the-difference hunt</title>
+<title>Twin Teahouses of Jiufen — Spot the Difference</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: #141021; color: #f3e9d2; font-family: Georgia, 'Times New Roman', serif;
-         min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 18px 12px 28px; }
-  h1 { font-size: 30px; letter-spacing: .04em; color: #ffd98a; text-shadow: 0 2px 14px rgba(255,150,40,.35); }
-  .sub { color: #cbb8e8; font-style: italic; margin: 4px 0 14px; font-size: 15px; }
-  #hud { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-bottom: 12px; }
-  .pill { background: #241a3d; border: 1px solid #4a3670; border-radius: 999px; padding: 6px 16px; font-size: 15px; }
-  .pill b { color: #ffd98a; font-size: 17px; }
-  #remainPill { border-color: #b3541e; background: #3a1f14; }
-  #boards { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
-  .boardWrap { text-align: center; }
-  .boardWrap .cap { font-size: 13px; letter-spacing: .25em; color: #9d8bc7; margin-bottom: 5px; }
-  canvas { border: 3px solid #5a3d1e; border-radius: 8px; box-shadow: 0 10px 34px rgba(0,0,0,.6);
-           cursor: crosshair; background: #000; max-width: 47vw; height: auto; }
-  canvas:focus { outline: 2px solid #ffd98a; outline-offset: 2px; }
-  #bar { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-  button { background: #33234f; color: #f3e9d2; border: 1px solid #6a4f9e; border-radius: 8px;
-           padding: 8px 16px; font: inherit; font-size: 15px; cursor: pointer; }
-  button:hover { background: #46306e; }
-  button.active { background: #8a4b12; border-color: #e08a2e; color: #fff2d8; }
-  #msg { margin-top: 12px; min-height: 24px; font-size: 17px; color: #ffd98a; text-align: center; }
-  #help { margin-top: 6px; color: #9d8bc7; font-size: 13.5px; text-align: center; max-width: 860px; line-height: 1.55; }
-  #testout { display: none; }
+  :root {
+    --ink: #2b2118;
+    --paper: #f7ecd9;
+    --accent: #c0392b;
+    --gold: #e8a13a;
+    --teal: #1f6f6b;
+    --panel: #fff8ec;
+    --line: #d9c39a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: Georgia, 'Times New Roman', serif;
+    background: linear-gradient(180deg, #241a2e 0%, #3d2438 55%, #5b2f35 100%);
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 18px 12px 40px;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  header { text-align: center; color: var(--paper); margin-bottom: 14px; }
+  header h1 {
+    margin: 0 0 4px;
+    font-size: clamp(26px, 4.5vw, 42px);
+    letter-spacing: 0.04em;
+    text-shadow: 0 2px 14px rgba(232, 161, 58, 0.45);
+  }
+  header p { margin: 0; opacity: 0.85; font-style: italic; }
+  .hud {
+    display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+    margin: 14px 0;
+  }
+  .chip {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 999px; padding: 6px 14px; font-size: 15px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+  }
+  .chip b { color: var(--accent); }
+  .tabs { display: flex; gap: 8px; justify-content: center; margin-bottom: 12px; flex-wrap: wrap; }
+  .tabs button, .actions button {
+    font-family: inherit; font-size: 15px; cursor: pointer;
+    border: 1px solid var(--line); border-radius: 10px;
+    background: var(--panel); color: var(--ink); padding: 8px 16px;
+  }
+  .tabs button.active { background: var(--gold); border-color: #b97a22; font-weight: bold; }
+  .tabs button.done::after { content: ' ✓'; color: var(--teal); font-weight: bold; }
+  .actions { display: flex; gap: 8px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+  .actions button:hover, .tabs button:hover { filter: brightness(1.05); }
+  .actions button:disabled { opacity: 0.45; cursor: default; }
+  #board {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+  }
+  @media (max-width: 720px) { #board { grid-template-columns: 1fr; } }
+  .pane {
+    position: relative; background: var(--panel);
+    border: 2px solid var(--line); border-radius: 14px;
+    padding: 8px; box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+  }
+  .pane h2 {
+    margin: 2px 4px 6px; font-size: 14px; letter-spacing: 0.14em;
+    text-transform: uppercase; color: #8a6d3b; font-weight: normal;
+  }
+  .stage { position: relative; border-radius: 8px; overflow: hidden; cursor: crosshair; }
+  .stage svg { display: block; width: 100%; height: auto; }
+  .stage:focus { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .ring {
+    position: absolute; border: 3px solid #2ecc71; border-radius: 50%;
+    transform: translate(-50%, -50%); pointer-events: none;
+    box-shadow: 0 0 0 2px rgba(255,255,255,0.75), inset 0 0 0 2px rgba(255,255,255,0.75);
+    animation: pop 0.35s ease-out;
+  }
+  .ring.hintring { border-color: var(--gold); animation: pulse 0.9s ease-in-out 3; }
+  @keyframes pop { from { scale: 1.7; opacity: 0; } to { scale: 1; opacity: 1; } }
+  @keyframes pulse { 0%,100% { scale: 1; } 50% { scale: 1.35; } }
+  .cross {
+    position: absolute; transform: translate(-50%, -50%);
+    color: var(--accent); font-size: 26px; font-weight: bold;
+    pointer-events: none; text-shadow: 0 0 4px #fff;
+    animation: pop 0.3s ease-out;
+  }
+  .cursor-dot {
+    position: absolute; width: 18px; height: 18px; border: 2px dashed #fff;
+    border-radius: 50%; transform: translate(-50%, -50%);
+    pointer-events: none; box-shadow: 0 0 5px rgba(0,0,0,0.6);
+    display: none;
+  }
+  #banner {
+    text-align: center; color: var(--paper); font-size: 19px;
+    min-height: 28px; margin-top: 14px;
+  }
+  footer { text-align: center; color: rgba(247,236,217,0.7); font-size: 13px; margin-top: 18px; }
+  kbd {
+    background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.35);
+    border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font-family: inherit;
+  }
 </style>
 </head>
 <body>
-<h1>🏮 Twin Teahouses of Jiufen 🏮</h1>
-<div class="sub">Two paintings of the same lantern-lit hill town — but seven details have quietly changed. Find them all.</div>
+<div class="wrap">
+  <header>
+    <h1>🏮 Twin Teahouses of Jiufen</h1>
+    <p>Two pictures of the old mountain town — seven things are not the same.</p>
+  </header>
 
-<div id="hud">
-  <span class="pill" id="scenePill">Scene <b>1 / 3</b></span>
-  <span class="pill" id="remainPill">🔍 Differences remaining: <b id="remain">7</b></span>
-  <span class="pill">Found <b id="found">0</b> / 7</span>
-  <span class="pill">⏱ <b id="timer">0:00</b></span>
-  <span class="pill">Score <b id="score">0</b></span>
-  <span class="pill">Mistakes <b id="miss">0</b> / 5</span>
-  <span class="pill">Hints <b id="hints">3</b></span>
-</div>
+  <div class="hud" aria-live="polite">
+    <span class="chip">Scene <b id="hud-scene">1 / 3</b></span>
+    <span class="chip">Found <b id="hud-found">0 / 7</b></span>
+    <span class="chip">Left <b id="hud-left">7</b></span>
+    <span class="chip">Mistakes <b id="hud-miss">0 / 5</b></span>
+    <span class="chip">Hints <b id="hud-hints">3</b></span>
+    <span class="chip">Time <b id="hud-time">0:00</b></span>
+    <span class="chip">Score <b id="hud-score">0</b></span>
+  </div>
 
-<div id="boards">
-  <div class="boardWrap"><div class="cap">— ORIGINAL —</div><canvas id="left" width="620" height="440" tabindex="0"></canvas></div>
-  <div class="boardWrap"><div class="cap">— THE TWIN —</div><canvas id="right" width="620" height="440" tabindex="0"></canvas></div>
-</div>
+  <nav class="tabs" id="tabs" aria-label="Scenes"></nav>
 
-<div id="bar">
-  <button data-scene="0" class="sceneBtn active">1 · Teahouse Lane</button>
-  <button data-scene="1" class="sceneBtn">2 · Harbor Lanterns</button>
-  <button data-scene="2" class="sceneBtn">3 · Mountain Train</button>
-  <button id="hintBtn">💡 Hint (−50)</button>
-  <button id="restartBtn">↺ Restart scene</button>
-  <button id="soundBtn">🔊 Sound on</button>
+  <main id="board">
+    <section class="pane">
+      <h2>Original</h2>
+      <div class="stage" id="stage-a" tabindex="0" role="application"
+           aria-label="Original picture. Use arrow keys to move the marker, Enter to mark a difference."></div>
+    </section>
+    <section class="pane">
+      <h2>Twin</h2>
+      <div class="stage" id="stage-b" tabindex="0" role="application"
+           aria-label="Twin picture. Use arrow keys to move the marker, Enter to mark a difference."></div>
+    </section>
+  </main>
+
+  <div class="actions">
+    <button id="btn-hint" type="button">💡 Hint</button>
+    <button id="btn-restart" type="button">↺ Restart scene</button>
+    <button id="btn-next" type="button" disabled>Next scene →</button>
+  </div>
+
+  <div id="banner" aria-live="polite"></div>
+
+  <footer>
+    Click either picture, or focus it and steer with <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd>,
+    press <kbd>Enter</kbd> to mark, <kbd>H</kbd> for a hint. Five mistakes end the scene.
+  </footer>
 </div>
-<div id="msg" aria-live="polite">Click a difference on either painting. Arrow keys + Enter work too; H = hint, R = restart.</div>
-<div id="help">Each scene hides <b>7 differences</b>: a lantern's colour, a lit window, a missing cat, a clock that lies…
-  Five mistakes end the scene. Faster finds and streaks score more; a hint rings one hiding place.
-  Finish all three scenes for the Lantern Keeper's seal. No network, no libraries — every brushstroke is code.</div>
-<div id="testout"></div>
 
 <script>
 'use strict';
-/* ============ deterministic pseudo-random for stable scenery ============ */
-function rng(seed){ let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
-const W = 620, H = 440;
-
-/* ============ difference definitions (x,y in scene coords) ============ */
-/* Each scene painter receives `alt` = array of booleans; alt[i]=true means
-   difference i is in its changed state (right panel).                    */
-const SCENES = [
- { name:'Teahouse Lane', seed: 1103, diffs:[
-   {x:118,y:96, r:34, label:'the big lantern turned gold'},
-   {x:472,y:150,r:30, label:'a window went dark'},
-   {x:318,y:332,r:30, label:'the cat vanished from the steps'},
-   {x:540,y:70, r:32, label:'the moon lost its companion star'},
-   {x:206,y:196,r:30, label:'the sign now reads 茶 instead of 酒'},
-   {x:396,y:262,r:32, label:'the umbrella changed colour'},
-   {x:74, y:286,r:30, label:'one teapot became a vase'},
- ]},
- { name:'Harbor Lanterns', seed: 2207, diffs:[
-   {x:150,y:120,r:34, label:'the lighthouse beam swung away'},
-   {x:438,y:288,r:36, label:'the sail lost its red stripe'},
-   {x:300,y:352,r:30, label:'a lantern boat drifted off'},
-   {x:548,y:96, r:30, label:'the flag flipped its colour'},
-   {x:96, y:330,r:32, label:'the crab grew a second claw raised'},
-   {x:352,y:150,r:30, label:'a gull is missing from the flock'},
-   {x:228,y:238,r:32, label:'the buoy light turned green'},
- ]},
- { name:'Mountain Train', seed: 3313, diffs:[
-   {x:308,y:214,r:38, label:'the train gained a fourth carriage'},
-   {x:120,y:88, r:32, label:'the signal turned green'},
-   {x:500,y:130,r:34, label:'snow appeared on the far peak'},
-   {x:212,y:330,r:30, label:'the station clock tells a different time'},
-   {x:430,y:316,r:30, label:'a suitcase changed colour'},
-   {x:70, y:250,r:30, label:'the pine lost its lantern'},
-   {x:540,y:352,r:32, label:'the dog is wearing a scarf now'},
- ]},
-];
-
-/* ============ painters ============ */
-function sky(g, top, mid, bot){ const gr = g.createLinearGradient(0,0,0,H);
-  gr.addColorStop(0,top); gr.addColorStop(.55,mid); gr.addColorStop(1,bot);
-  g.fillStyle = gr; g.fillRect(0,0,W,H); }
-function stars(g, seed, n){ const r = rng(seed); g.fillStyle = 'rgba(255,240,200,.85)';
-  for(let i=0;i<n;i++){ const x=r()*W, y=r()*180, s=r()*1.8+.6; g.beginPath(); g.arc(x,y,s,0,7); g.fill(); } }
-function moon(g,x,y,r){ g.save(); g.shadowColor='#ffe9a8'; g.shadowBlur=34;
-  g.fillStyle='#ffedb5'; g.beginPath(); g.arc(x,y,r,0,7); g.fill(); g.restore();
-  g.fillStyle='rgba(214,178,96,.5)'; g.beginPath(); g.arc(x-r*.35,y-r*.2,r*.16,0,7); g.fill();
-  g.beginPath(); g.arc(x+r*.3,y+r*.35,r*.12,0,7); g.fill(); }
-function lantern(g,x,y,s,color,glow){ g.save(); if(glow){ g.shadowColor=color; g.shadowBlur=26; }
-  g.strokeStyle='rgba(30,16,8,.9)'; g.lineWidth=2; g.beginPath(); g.moveTo(x,y-s*1.5); g.lineTo(x,y-s*.72); g.stroke();
-  const gr=g.createRadialGradient(x,y,2,x,y,s); gr.addColorStop(0,'#fff3cf'); gr.addColorStop(.45,color); gr.addColorStop(1,'#7a2408');
-  g.fillStyle=gr; g.beginPath(); g.ellipse(x,y,s*.78,s,0,0,7); g.fill();
-  g.strokeStyle='rgba(90,30,5,.55)'; g.lineWidth=1.4;
-  for(const k of [-.5,-.25,0,.25,.5]){ g.beginPath(); g.ellipse(x,y,Math.abs(k)*s*1.5+.1,s,0,0,7); g.stroke(); }
-  g.fillStyle='#3a1c08'; g.fillRect(x-s*.34,y-s*1.06,s*.68,s*.16); g.fillRect(x-s*.34,y+s*.9,s*.68,s*.16);
-  g.strokeStyle='#c93a1e'; g.lineWidth=2; g.beginPath(); g.moveTo(x,y+s*1.06); g.lineTo(x,y+s*1.5); g.stroke(); g.restore(); }
-function roof(g,x,y,w,h,color){ g.fillStyle=color; g.beginPath();
-  g.moveTo(x-w*.56,y); g.quadraticCurveTo(x,y-h*1.5,x+w*.56,y);
-  g.quadraticCurveTo(x,y-h*.35,x-w*.56,y); g.fill();
-  g.strokeStyle='rgba(0,0,0,.35)'; g.lineWidth=2; g.stroke(); }
-function house(g,x,y,w,h,wall,roofC,winLit,seed){ const r=rng(seed);
-  g.fillStyle=wall; g.fillRect(x-w/2,y-h,w,h);
-  g.fillStyle='rgba(0,0,0,.18)'; g.fillRect(x-w/2,y-h,w,7);
-  roof(g,x,y-h+4,w*1.14,h*.34,roofC);
-  const cols=Math.max(2,Math.round(w/44)), rows=Math.max(1,Math.round(h/58));
-  for(let i=0;i<cols;i++) for(let j=0;j<rows;j++){
-    const wx=x-w/2+12+i*(w-24)/(cols-1||1)-9, wy=y-h+22+j*(h-44)/(rows||1);
-    const lit = winLit ? (r()>.25) : (r()>.72);
-    g.fillStyle = lit ? '#ffca6a' : '#2b2340'; g.fillRect(wx,wy,18,24);
-    g.strokeStyle='#1c1206'; g.lineWidth=2; g.strokeRect(wx,wy,18,24);
-    g.beginPath(); g.moveTo(wx+9,wy); g.lineTo(wx+9,wy+24); g.stroke(); } }
-function person(g,x,y,s,coat,umbrella){ g.fillStyle=coat;
-  g.beginPath(); g.moveTo(x-s*.32,y); g.lineTo(x-s*.16,y-s); g.lineTo(x+s*.16,y-s); g.lineTo(x+s*.32,y); g.closePath(); g.fill();
-  g.fillStyle='#e8b98d'; g.beginPath(); g.arc(x,y-s*1.14,s*.2,0,7); g.fill();
-  g.fillStyle='#241428'; g.beginPath(); g.arc(x,y-s*1.2,s*.21,Math.PI,0); g.fill();
-  if(umbrella){ g.fillStyle=umbrella; g.beginPath(); g.arc(x,y-s*1.28,s*.85,Math.PI,0); g.closePath(); g.fill();
-    g.strokeStyle='#ddd'; g.lineWidth=2; g.beginPath(); g.moveTo(x,y-s*1.28); g.lineTo(x+s*.1,y-s*.55); g.stroke(); } }
-function cat(g,x,y,s,color){ g.fillStyle=color;
-  g.beginPath(); g.ellipse(x,y,s*.9,s*.5,0,0,7); g.fill();
-  g.beginPath(); g.arc(x+s*.75,y-s*.42,s*.42,0,7); g.fill();
-  for(const d of [-1,1]){ g.beginPath(); g.moveTo(x+s*.75+d*s*.3,y-s*.72);
-    g.lineTo(x+s*.75+d*s*.42,y-s*1.05); g.lineTo(x+s*.75+d*s*.08,y-s*.8); g.closePath(); g.fill(); }
-  g.strokeStyle=color; g.lineWidth=s*.22; g.beginPath();
-  g.moveTo(x-s*.85,y); g.quadraticCurveTo(x-s*1.5,y-s*.5,x-s*1.25,y-s*1.15); g.stroke();
-  g.fillStyle='#ffe9a8'; g.beginPath(); g.arc(x+s*.88,y-s*.46,s*.07,0,7); g.fill(); }
-function pine(g,x,y,s){ g.strokeStyle='#2c1a0c'; g.lineWidth=s*.14;
-  g.beginPath(); g.moveTo(x,y); g.quadraticCurveTo(x+s*.1,y-s*.6,x+s*.05,y-s*1.1); g.stroke();
-  g.fillStyle='#173d2a';
-  for(const [dx,dy,rr] of [[0,-1.25,.62],[-.45,-1.0,.5],[.45,-1.05,.52],[0,-.78,.7]]){
-    g.beginPath(); g.ellipse(x+dx*s,y+dy*s,rr*s,rr*s*.42,0,0,7); g.fill(); } }
-
-function paintTeahouse(g, alt){
-  sky(g,'#1b1038','#4a1e4d','#8a3b2e'); stars(g,42,70);
-  moon(g,540,70,30);
-  if(!alt[3]){ g.fillStyle='#fff6d8'; const sx=492,sy=52;
-    g.beginPath(); for(let i=0;i<10;i++){ const a=-Math.PI/2+i*Math.PI/5, rr=i%2?4:10;
-      g[i?'lineTo':'moveTo'](sx+Math.cos(a)*rr, sy+Math.sin(a)*rr);} g.closePath(); g.fill(); }
-  g.fillStyle='#2a1844'; g.beginPath(); g.moveTo(0,240);
-  g.quadraticCurveTo(150,150,320,215); g.quadraticCurveTo(480,270,620,190);
-  g.lineTo(620,440); g.lineTo(0,440); g.closePath(); g.fill();
-  house(g,120,330,150,190,'#5a3226','#33202e',true,7);
-  house(g,300,350,170,215,'#6b3a24','#40222c',true,11);
-  house(g,486,332,160,205,'#54301f','#2e1e2c',true,13);
-  if(alt[1]){ g.fillStyle='#241a38'; g.fillRect(463,138,18,24);
-    g.strokeStyle='#1c1206'; g.strokeRect(463,138,18,24); }
-  /* lane */
-  g.fillStyle='#3d2b33'; g.beginPath(); g.moveTo(180,440); g.lineTo(268,352);
-  g.lineTo(372,352); g.lineTo(470,440); g.closePath(); g.fill();
-  g.strokeStyle='rgba(255,200,130,.25)'; g.lineWidth=2;
-  for(let i=0;i<5;i++){ g.beginPath(); g.moveTo(205+i*8,428-i*16); g.lineTo(445-i*8,428-i*16); g.stroke(); }
-  /* sign */
-  g.fillStyle='#2a1408'; g.fillRect(188,168,36,58);
-  g.strokeStyle='#c98a3a'; g.lineWidth=2.5; g.strokeRect(188,168,36,58);
-  g.fillStyle='#ffd98a'; g.font='bold 30px serif'; g.textAlign='center';
-  g.fillText(alt[4] ? '茶' : '酒', 206, 208);
-  /* lanterns strung across */
-  g.strokeStyle='rgba(20,10,20,.8)'; g.lineWidth=2;
-  g.beginPath(); g.moveTo(30,60); g.quadraticCurveTo(310,120,600,44); g.stroke();
-  lantern(g,118,96,30, alt[0] ? '#ffb52e' : '#e8481f', true);
-  lantern(g,250,116,20,'#e8481f',true); lantern(g,382,108,22,'#ff8a2a',true);
-  lantern(g,508,72,18,'#e8481f',true);
-  lantern(g,60,210,17,'#ff8a2a',true); lantern(g,566,222,17,'#e8481f',true);
-  /* people + umbrella */
-  person(g,396,318,44,'#274b6d', alt[5] ? '#2e9e6b' : '#c93a5e');
-  person(g,262,404,52,'#5d2a4d',null); person(g,452,412,56,'#274d3d',null);
-  /* cat on steps */
-  g.fillStyle='#4a3540'; g.fillRect(286,338,66,10); g.fillRect(296,348,52,10);
-  if(!alt[2]) cat(g,318,332,17,'#1d1426');
-  /* teapot / vase on a stall */
-  g.fillStyle='#6b4423'; g.fillRect(34,300,84,12); g.fillRect(42,312,10,44); g.fillRect(100,312,10,44);
-  if(alt[6]){ g.fillStyle='#3a6ea8'; g.beginPath(); g.moveTo(64,300);
-      g.quadraticCurveTo(52,272,68,262); g.lineTo(80,262); g.quadraticCurveTo(96,272,84,300);
-      g.closePath(); g.fill(); g.fillStyle='#e8481f';
-      for(const [fx,fy] of [[66,256],[76,248],[86,257]]){ g.beginPath(); g.arc(fx,fy,6,0,7); g.fill(); } }
-  else { g.fillStyle='#8a4b2a'; g.beginPath(); g.ellipse(74,286,20,15,0,0,7); g.fill();
-    g.beginPath(); g.moveTo(92,282); g.lineTo(108,272); g.lineTo(94,292); g.closePath(); g.fill();
-    g.strokeStyle='#8a4b2a'; g.lineWidth=5; g.beginPath(); g.arc(52,284,10,Math.PI*.6,Math.PI*1.5); g.stroke();
-    g.fillStyle='#5d2f16'; g.fillRect(66,268,16,6); }
-  g.fillStyle='rgba(255,190,110,.14)'; g.fillRect(0,352,W,88);
+/* ---------- tiny SVG helpers (viewBox 0 0 400 300 everywhere) ---------- */
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+function rect(x, y, w, h, fill, extra = '') {
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" ${extra}/>`;
 }
-
-function paintHarbor(g, alt){
-  sky(g,'#0e1a3d','#274b6d','#c96a3a'); stars(g,99,55); moon(g,84,64,26);
-  /* sea */
-  const gr=g.createLinearGradient(0,250,0,H); gr.addColorStop(0,'#1d4a63'); gr.addColorStop(1,'#0d2438');
-  g.fillStyle=gr; g.fillRect(0,252,W,H-252);
-  g.strokeStyle='rgba(255,214,150,.5)'; g.lineWidth=2; const r=rng(5);
-  for(let i=0;i<46;i++){ const x=r()*W,y=262+r()*165,len=12+r()*36;
-    g.beginPath(); g.moveTo(x,y); g.lineTo(x+len,y); g.stroke(); }
-  /* lighthouse */
-  g.fillStyle='#2c2c3a'; g.beginPath(); g.moveTo(96,262); g.lineTo(196,262); g.lineTo(172,214); g.lineTo(120,214); g.closePath(); g.fill();
-  for(let i=0;i<4;i++){ g.fillStyle=i%2?'#e8e2d4':'#c93a2e';
-    g.fillRect(138-i*2,196-i*26,26+i*4,26); }
-  g.fillStyle='#ffd98a'; g.fillRect(142,84,20,20);
-  g.fillStyle='#22222e'; g.beginPath(); g.moveTo(136,84); g.lineTo(152,64); g.lineTo(168,84); g.closePath(); g.fill();
-  g.save(); g.globalAlpha=.30; g.fillStyle='#ffe9a8'; g.beginPath();
-  if(alt[0]){ g.moveTo(152,94); g.lineTo(430,40); g.lineTo(430,120); }
-  else { g.moveTo(152,94); g.lineTo(470,190); g.lineTo(452,262); }
-  g.closePath(); g.fill(); g.restore();
-  /* flag on the pier house */
-  house(g,548,262,104,96,'#4a3226','#2c1e2c',true,21);
-  g.strokeStyle='#ddd'; g.lineWidth=3; g.beginPath(); g.moveTo(548,150); g.lineTo(548,104); g.stroke();
-  g.fillStyle= alt[3] ? '#2e9e6b' : '#e8481f';
-  g.beginPath(); g.moveTo(548,104); g.lineTo(584,112); g.lineTo(548,122); g.closePath(); g.fill();
-  /* gulls */
-  g.strokeStyle='#f3e9d2'; g.lineWidth=2.6;
-  const gulls=[[318,140],[352,150],[388,136],[352,116]];
-  gulls.forEach(([x,y],i)=>{ if(alt[5] && i===1) return;
-    g.beginPath(); g.arc(x-9,y,9,Math.PI*1.15,Math.PI*1.95); g.stroke();
-    g.beginPath(); g.arc(x+9,y,9,Math.PI*1.05,Math.PI*1.85); g.stroke(); });
-  /* sailboat */
-  g.fillStyle='#5d3a1e'; g.beginPath(); g.moveTo(378,318); g.lineTo(502,318);
-  g.lineTo(478,344); g.lineTo(402,344); g.closePath(); g.fill();
-  g.strokeStyle='#3a2410'; g.lineWidth=4; g.beginPath(); g.moveTo(440,318); g.lineTo(440,206); g.stroke();
-  g.fillStyle='#f3e9d2'; g.beginPath(); g.moveTo(446,214); g.lineTo(446,310); g.lineTo(496,310); g.closePath(); g.fill();
-  if(!alt[1]){ g.fillStyle='#c93a2e'; g.beginPath(); g.moveTo(446,262); g.lineTo(446,282);
-    g.lineTo(478,282); g.lineTo(464,262); g.closePath(); g.fill(); }
-  g.fillStyle='#e8d9b8'; g.beginPath(); g.moveTo(434,224); g.lineTo(434,310); g.lineTo(392,310); g.closePath(); g.fill();
-  lantern(g,440,196,13,'#ffb52e',true);
-  /* buoy */
-  g.fillStyle='#c93a2e'; g.beginPath(); g.moveTo(212,268); g.lineTo(244,268); g.lineTo(236,244); g.lineTo(220,244); g.closePath(); g.fill();
-  g.save(); g.shadowColor= alt[6] ? '#3aff8a' : '#ff5a3a'; g.shadowBlur=18;
-  g.fillStyle= alt[6] ? '#3aff8a' : '#ff5a3a';
-  g.beginPath(); g.arc(228,238,7,0,7); g.fill(); g.restore();
-  /* lantern boats */
-  const boats=[[150,378],[300,352],[470,392],[86,318]];
-  boats.forEach(([x,y],i)=>{ if(alt[2] && i===1) return;
-    g.fillStyle='#6b4423'; g.beginPath(); g.ellipse(x,y+12,30,8,0,0,7); g.fill();
-    lantern(g,x,y-8,15, i%2?'#ff8a2a':'#e8481f', true); });
-  /* crab */
-  g.fillStyle='#d8542e'; g.beginPath(); g.ellipse(96,338,24,15,0,0,7); g.fill();
-  g.strokeStyle='#d8542e'; g.lineWidth=5;
-  for(const d of [-1,1]) for(let i=0;i<3;i++){ g.beginPath();
-    g.moveTo(96+d*18,344+i*3); g.lineTo(96+d*(34+i*6),356+i*4); g.stroke(); }
-  g.beginPath(); g.arc(72,322,11,0,7); g.fill();
-  if(alt[4]){ g.beginPath(); g.arc(120,318,12,0,7); g.fill();
-    g.strokeStyle='#d8542e'; g.beginPath(); g.moveTo(112,332); g.lineTo(120,326); g.stroke(); }
-  else { g.beginPath(); g.arc(120,334,10,0,7); g.fill(); }
-  g.fillStyle='#fff'; g.beginPath(); g.arc(88,326,4,0,7); g.arc(104,326,4,0,7); g.fill();
-  g.fillStyle='#222'; g.beginPath(); g.arc(88,326,2,0,7); g.arc(104,326,2,0,7); g.fill();
-  /* pier */
-  g.fillStyle='#3a2a1a'; g.fillRect(0,404,W,10);
-  for(let x=18;x<W;x+=64) g.fillRect(x,404,10,36);
+function circ(cx, cy, r, fill, extra = '') {
+  return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" ${extra}/>`;
 }
-
-function paintTrain(g, alt){
-  sky(g,'#87b5d9','#cfe3ee','#f6e3c2'); stars(g,3,0);
-  g.save(); g.shadowColor='#fff2b0'; g.shadowBlur=40; g.fillStyle='#fff6cf';
-  g.beginPath(); g.arc(556,62,30,0,7); g.fill(); g.restore();
-  /* peaks */
-  g.fillStyle='#5d7d99'; g.beginPath(); g.moveTo(-20,300); g.lineTo(170,110); g.lineTo(330,300); g.closePath(); g.fill();
-  g.fillStyle='#4a6a88'; g.beginPath(); g.moveTo(300,300); g.lineTo(500,96); g.lineTo(660,300); g.closePath(); g.fill();
-  g.fillStyle='#f4f8fb'; g.beginPath(); g.moveTo(140,142); g.lineTo(170,110); g.lineTo(202,144);
-  g.lineTo(184,136); g.lineTo(170,150); g.lineTo(156,134); g.closePath(); g.fill();
-  if(alt[2]){ g.beginPath(); g.moveTo(466,132); g.lineTo(500,96); g.lineTo(536,134);
-    g.lineTo(518,124); g.lineTo(500,140); g.lineTo(484,122); g.closePath(); g.fill(); }
-  g.fillStyle='#7ba05b'; g.fillRect(0,292,W,H-292);
-  g.fillStyle='#67914c'; g.beginPath(); g.ellipse(120,430,260,60,0,0,7); g.fill();
-  /* pines */
-  pine(g,52,300,64); pine(g,108,312,50); pine(g,580,306,58); pine(g,352,300,44);
-  if(!alt[5]) lantern(g,70,250,15,'#e8481f',true);
-  /* signal */
-  g.fillStyle='#333'; g.fillRect(116,120,7,120); g.fillRect(104,72,32,52);
-  g.fillStyle= alt[1] ? '#5a1f1f' : '#ff4a3a';
-  g.beginPath(); g.arc(120,88,9,0,7); g.fill();
-  g.fillStyle= alt[1] ? '#3aff8a' : '#1f4a2c';
-  g.beginPath(); g.arc(120,110,9,0,7); g.fill();
-  /* track */
-  g.fillStyle='#8a7a63'; g.fillRect(0,262,W,16);
-  g.strokeStyle='#5d4a33'; g.lineWidth=5;
-  for(let x=6;x<W;x+=34){ g.beginPath(); g.moveTo(x,264); g.lineTo(x,276); g.stroke(); }
-  g.strokeStyle='#c9ccd2'; g.lineWidth=3;
-  g.beginPath(); g.moveTo(0,266); g.lineTo(W,266); g.stroke();
-  /* train */
-  const cars = alt[0] ? 4 : 3, carW = 92, x0 = 308 - cars*carW/2;
-  for(let i=0;i<cars;i++){ const x=x0+i*carW;
-    g.fillStyle = i===0 ? '#b03a2e' : '#2e6ea8';
-    g.beginPath(); g.roundRect(x+3,196,carW-6,52,8); g.fill();
-    g.fillStyle='#f3e9d2'; g.fillRect(x+3,196,carW-6,12);
-    g.fillStyle='#cfe8f5';
-    for(let k=0;k<3;k++) g.fillRect(x+14+k*28,216,20,18);
-    g.fillStyle='#222'; for(const dx of [20,carW-20]){ g.beginPath(); g.arc(x+dx,254,10,0,7); g.fill(); }
-    if(i===0){ g.fillStyle='#8a2a20'; g.fillRect(x+carW-26,178,18,20);
-      g.fillStyle='rgba(255,255,255,.85)';
-      for(let s=0;s<3;s++){ g.beginPath(); g.arc(x+carW-8+s*20,166-s*16,11+s*5,0,7); g.fill(); } } }
-  /* station */
-  house(g,212,420,190,120,'#e8dcc2','#8a4b2a',false,31);
-  g.fillStyle='#fff'; g.beginPath(); g.arc(212,330,24,0,7); g.fill();
-  g.strokeStyle='#333'; g.lineWidth=3; g.stroke();
-  const [ha,ma] = alt[3] ? [7.2, 2.6] : [3.4, 0.4];
-  g.lineWidth=4; g.beginPath(); g.moveTo(212,330);
-  g.lineTo(212+Math.sin(ha)*13, 330-Math.cos(ha)*13); g.stroke();
-  g.lineWidth=3; g.beginPath(); g.moveTo(212,330);
-  g.lineTo(212+Math.sin(ma)*19, 330-Math.cos(ma)*19); g.stroke();
-  person(g,392,420,54,'#274b6d',null); person(g,470,424,58,'#7a2a4d',null);
-  /* suitcase */
-  g.fillStyle= alt[4] ? '#2e9e6b' : '#c93a2e';
-  g.beginPath(); g.roundRect(408,300,44,34,5); g.fill();
-  g.strokeStyle='#5d3a1e'; g.lineWidth=4; g.strokeRect(420,290,20,12);
-  g.fillStyle='rgba(255,255,255,.35)'; g.fillRect(408,314,44,5);
-  /* dog */
-  g.fillStyle='#c98d4b'; g.beginPath(); g.ellipse(540,362,30,17,0,0,7); g.fill();
-  g.beginPath(); g.arc(572,346,15,0,7); g.fill();
-  g.fillStyle='#a86f33'; g.beginPath(); g.ellipse(564,336,7,13,.4,0,7); g.fill();
-  g.strokeStyle='#c98d4b'; g.lineWidth=6; g.beginPath();
-  g.moveTo(512,356); g.quadraticCurveTo(496,340,500,326); g.stroke();
-  g.lineWidth=7; for(const dx of [-18,16]){ g.beginPath();
-    g.moveTo(540+dx,374); g.lineTo(540+dx,396); g.stroke(); }
-  g.fillStyle='#222'; g.beginPath(); g.arc(578,344,2.6,0,7); g.fill();
-  if(alt[6]){ g.fillStyle='#c93a5e'; g.fillRect(556,354,20,10);
-    g.fillRect(566,362,9,22); }
-  /* flowers */
-  const r=rng(77); for(let i=0;i<40;i++){ g.fillStyle=['#e86a9e','#ffd98a','#fff'][i%3];
-    g.beginPath(); g.arc(r()*W, 392+r()*42, 3.4, 0, 7); g.fill(); }
+function ell(cx, cy, rx, ry, fill, extra = '') {
+  return `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${fill}" ${extra}/>`;
 }
-const PAINTERS = [paintTeahouse, paintHarbor, paintTrain];
-
-/* ============ game state ============ */
-const $ = id => document.getElementById(id);
-const cvL = $('left'), cvR = $('right');
-let scene = 0, found = new Set(), miss = 0, score = 0, hints = 3, streak = 0;
-let t0 = Date.now(), timerInt = null, over = false, sound = true;
-let cursor = {x:310, y:220, side:0}, hintMark = null, wrongMark = null;
-const cleared = new Set();
-
-let AC = null;
-function beep(freq, dur, type){ if(!sound) return;
-  try{ AC = AC || new (window.AudioContext||window.webkitAudioContext)();
-    const o = AC.createOscillator(), gn = AC.createGain();
-    o.type = type||'sine'; o.frequency.value = freq;
-    gn.gain.setValueAtTime(.16, AC.currentTime);
-    gn.gain.exponentialRampToValueAtTime(.001, AC.currentTime + dur);
-    o.connect(gn).connect(AC.destination); o.start(); o.stop(AC.currentTime + dur);
-  }catch(e){} }
-const sndFound = () => { beep(880,.14); setTimeout(()=>beep(1318,.2),90); };
-const sndMiss  = () => beep(180,.22,'square');
-const sndWin   = () => [660,880,1100,1320].forEach((f,i)=>setTimeout(()=>beep(f,.25),i*130));
-
-function draw(){
-  const diffs = SCENES[scene].diffs;
-  for(const [cv,isRight] of [[cvL,false],[cvR,true]]){
-    const g = cv.getContext('2d');
-    g.clearRect(0,0,W,H);
-    PAINTERS[scene](g, diffs.map(()=>isRight));
-    /* found markers */
-    for(const i of found){ const d = diffs[i];
-      g.save(); g.strokeStyle = '#3aff8a'; g.lineWidth = 4;
-      g.shadowColor = '#3aff8a'; g.shadowBlur = 10;
-      g.beginPath(); g.arc(d.x, d.y, d.r, 0, 7); g.stroke();
-      g.fillStyle = '#3aff8a'; g.font = 'bold 20px sans-serif'; g.textAlign = 'center';
-      g.fillText('✓', d.x, d.y - d.r - 6); g.restore(); }
-    if(hintMark !== null && !found.has(hintMark)){ const d = diffs[hintMark];
-      g.save(); g.strokeStyle = '#ffd98a'; g.lineWidth = 3; g.setLineDash([8,7]);
-      g.beginPath(); g.arc(d.x, d.y, d.r + 12, 0, 7); g.stroke(); g.restore(); }
-    if(wrongMark && wrongMark.side === (isRight?1:0)){
-      g.save(); g.strokeStyle = '#ff4a3a'; g.lineWidth = 5; const {x,y} = wrongMark;
-      g.beginPath(); g.moveTo(x-14,y-14); g.lineTo(x+14,y+14);
-      g.moveTo(x+14,y-14); g.lineTo(x-14,y+14); g.stroke(); g.restore(); }
-    if(cursor.side === (isRight?1:0) && document.activeElement === cv){
-      g.save(); g.strokeStyle = '#fff'; g.lineWidth = 2.5;
-      g.beginPath(); g.arc(cursor.x, cursor.y, 18, 0, 7); g.stroke();
-      g.beginPath(); g.moveTo(cursor.x-26,cursor.y); g.lineTo(cursor.x+26,cursor.y);
-      g.moveTo(cursor.x,cursor.y-26); g.lineTo(cursor.x,cursor.y+26); g.stroke(); g.restore(); }
+function poly(points, fill, extra = '') {
+  return `<polygon points="${points}" fill="${fill}" ${extra}/>`;
+}
+function line(x1, y1, x2, y2, stroke, w = 2, extra = '') {
+  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-width="${w}" ${extra}/>`;
+}
+function text(x, y, str, size, fill, anchor = 'middle', weight = 'bold') {
+  return `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" text-anchor="${anchor}" font-family="Georgia, serif" font-weight="${weight}">${esc(str)}</text>`;
+}
+function lantern(x, y, r, body) {
+  return [
+    line(x, y - r - 14, x, y - r + 2, '#3a2a1a', 2),
+    ell(x, y, r * 0.82, r, body),
+    ell(x, y, r * 0.45, r * 0.96, 'rgba(255,255,255,0.18)'),
+    rect(x - r * 0.4, y - r - 3, r * 0.8, 5, '#8a6d3b'),
+    rect(x - r * 0.4, y + r - 2, r * 0.8, 5, '#8a6d3b'),
+    line(x, y + r + 3, x, y + r + 13, '#c0392b', 2.5),
+  ].join('');
+}
+function window_(x, y, w, h, lit) {
+  const glass = lit ? '#ffd98a' : '#33424f';
+  let s = rect(x, y, w, h, glass, 'stroke="#5b4632" stroke-width="2.5"');
+  s += line(x + w / 2, y, x + w / 2, y + h, '#5b4632', 2);
+  s += line(x, y + h / 2, x + w, y + h / 2, '#5b4632', 2);
+  return s;
+}
+function roof(x, y, w, color) {
+  return poly(`${x - 8},${y} ${x + w / 2},${y - 26} ${x + w + 8},${y}`, color)
+    + rect(x - 8, y - 3, w + 16, 6, color);
+}
+function stars(seed, n, color = '#ffe9b8') {
+  let s = '';
+  let v = seed;
+  for (let i = 0; i < n; i++) {
+    v = (v * 1103515245 + 12345) % 2147483648;
+    const x = 8 + (v % 384);
+    v = (v * 1103515245 + 12345) % 2147483648;
+    const y = 6 + (v % 74);
+    s += circ(x, y, 1.6, color, 'opacity="0.85"');
   }
-  $('remain').textContent = diffs.length - found.size;
-  $('found').textContent = found.size;
-  $('miss').textContent = miss; $('score').textContent = score;
-  $('hints').textContent = hints;
-  $('scenePill').innerHTML = `Scene <b>${scene+1} / 3</b> · ${SCENES[scene].name}`;
-  document.querySelectorAll('.sceneBtn').forEach((b,i)=>{
-    b.classList.toggle('active', i===scene);
-    b.textContent = `${i+1} · ${SCENES[i].name}${cleared.has(i)?' ✓':''}`; });
+  return s;
 }
-function msg(t){ $('msg').textContent = t; }
-function tick(){ const s = Math.floor((Date.now()-t0)/1000);
-  $('timer').textContent = `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; }
 
-function startScene(i, keepScore){
-  scene = i; found = new Set(); miss = 0; streak = 0; over = false;
-  hintMark = null; wrongMark = null; t0 = Date.now();
-  if(!keepScore){ score = 0; hints = 3; }
-  clearInterval(timerInt); timerInt = setInterval(tick, 500); tick();
-  msg(`Scene ${i+1}: ${SCENES[i].name} — 7 differences hide here. Good hunting!`);
-  draw();
+/* ---------- scene 1: teahouse lane ---------- */
+function sceneLane(twin) {
+  const p = [];
+  p.push(rect(0, 0, 400, 300, '#2c2340'));
+  p.push(rect(0, 0, 400, 150, '#3a2c52'));
+  p.push(stars(7, 26));
+  // diff 1: full moon vs crescent
+  p.push(circ(344, 44, 20, '#f5e3ae'));
+  if (twin) p.push(circ(354, 38, 17, '#3a2c52'));
+  // distant ridge
+  p.push(poly('0,150 70,104 150,138 235,96 320,132 400,108 400,300 0,300', '#241a33'));
+  // left teahouse
+  p.push(rect(26, 128, 118, 132, '#7a4a35'));
+  p.push(roof(26, 128, 118, '#4a2e22'));
+  p.push(window_(44, 146, 30, 34, true));
+  // diff 2: upper-right window lit vs dark
+  p.push(window_(94, 146, 30, 34, !twin));
+  p.push(window_(44, 200, 30, 34, true));
+  p.push(rect(94, 198, 30, 62, '#4a2e22'));
+  p.push(circ(118, 230, 3, '#e8a13a'));
+  // hanging sign: diff 3, character changes
+  p.push(rect(150, 138, 26, 64, '#f2dfba', 'stroke="#8a6d3b" stroke-width="2"'));
+  p.push(text(163, 166, twin ? '酒' : '茶', 22, '#7a2e22'));
+  p.push(text(163, 192, '館', 20, '#7a2e22'));
+  // right teahouse
+  p.push(rect(258, 116, 116, 144, '#8a5a3b'));
+  p.push(roof(258, 116, 116, '#54341f'));
+  p.push(window_(276, 136, 30, 34, true));
+  p.push(window_(324, 136, 30, 34, true));
+  p.push(window_(276, 196, 30, 34, false));
+  p.push(rect(324, 192, 30, 68, '#54341f'));
+  // awning over right door: diff 4, stripes vs plain
+  p.push(poly('318,192 360,192 366,178 312,178', twin ? '#1f6f6b' : '#c0392b'));
+  if (!twin) {
+    for (let i = 0; i < 4; i++) p.push(line(322 + i * 11, 191, 318 + i * 11, 179, '#f7ecd9', 4));
+  }
+  // lantern string across the lane
+  p.push(`<path d="M10,86 Q200,128 390,80" fill="none" stroke="#191020" stroke-width="2.5"/>`);
+  p.push(lantern(66, 108, 15, '#e2543e'));
+  // diff 5: middle lantern colour
+  p.push(lantern(150, 122, 16, twin ? '#e8a13a' : '#e2543e'));
+  p.push(lantern(238, 118, 15, '#e2543e'));
+  // diff 6: fourth lantern present vs missing
+  if (!twin) p.push(lantern(322, 102, 14, '#e8a13a'));
+  // stone steps down the middle
+  for (let i = 0; i < 4; i++) {
+    p.push(rect(176 - i * 7, 238 + i * 15, 52 + i * 14, 13, i % 2 ? '#5d5468' : '#6c627a'));
+  }
+  // diff 7: cat on the steps vs empty steps
+  if (!twin) {
+    p.push(ell(202, 252, 13, 8, '#1d1626'));
+    p.push(circ(215, 244, 7, '#1d1626'));
+    p.push(poly('210,239 212,232 216,238', '#1d1626'));
+    p.push(poly('217,238 221,232 222,239', '#1d1626'));
+    p.push(circ(213, 243, 1.4, '#ffd98a'));
+    p.push(circ(218, 243, 1.4, '#ffd98a'));
+    p.push(`<path d="M190,250 Q178,240 184,230" fill="none" stroke="#1d1626" stroke-width="4" stroke-linecap="round"/>`);
+  }
+  // potted plant by the left door
+  p.push(poly('152,260 172,260 168,282 156,282', '#a8542f'));
+  p.push(ell(162, 250, 13, 10, '#2e7d4f'));
+  p.push(ell(152, 256, 9, 7, '#35955f'));
+  p.push(ell(172, 256, 9, 7, '#27703f'));
+  return p.join('');
 }
-function pick(x, y, side){
-  if(over) return;
-  const diffs = SCENES[scene].diffs;
-  const hit = diffs.findIndex((d,i)=> !found.has(i) &&
-    Math.hypot(x-d.x, y-d.y) <= d.r + 6);
-  if(hit >= 0){
-    found.add(hit); streak++; hintMark = null; wrongMark = null;
-    const secs = (Date.now()-t0)/1000;
-    const gain = 100 + streak*15 + Math.max(0, 60 - Math.floor(secs/3));
-    score += gain; sndFound();
-    if(found.size === diffs.length){
-      over = true; cleared.add(scene); sndWin();
-      const bonus = Math.max(0, 300 - Math.floor(secs)*2) + (5-miss)*40;
-      score += bonus;
-      msg(cleared.size === 3
-        ? `🏮 All three scenes cleared! You are the Lantern Keeper. Final score ${score}.`
-        : `🎉 Scene cleared in ${$('timer').textContent}! +${bonus} bonus. Pick the next scene above.`);
-    } else msg(`✓ Found it — ${diffs[hit].label}. +${gain} · ${diffs.length-found.size} to go.`);
+/* ---------- scene 2: harbor lanterns ---------- */
+function boat(x, y, hull, sail) {
+  return [
+    poly(`${x - 34},${y} ${x + 34},${y} ${x + 22},${y + 15} ${x - 22},${y + 15}`, hull),
+    line(x, y, x, y - 52, '#4a3423', 3.5),
+    poly(`${x + 3},${y - 50} ${x + 3},${y - 6} ${x + 30},${y - 6}`, sail),
+    poly(`${x - 3},${y - 44} ${x - 3},${y - 6} ${x - 24},${y - 6}`, '#f2dfba'),
+    lantern(x, y - 58, 7, '#e2543e'),
+  ].join('');
+}
+function sceneHarbor(twin) {
+  const p = [];
+  p.push(rect(0, 0, 400, 300, '#1d2b45'));
+  p.push(rect(0, 0, 400, 168, '#27405f'));
+  p.push(stars(21, 30));
+  p.push(circ(52, 40, 17, '#f5e3ae'));
+  p.push(circ(60, 35, 14, '#27405f'));
+  // headland with lighthouse
+  p.push(poly('292,168 400,120 400,300 292,300', '#16233a'));
+  p.push(poly('330,128 352,128 348,74 334,74', '#e8e2d4'));
+  p.push(poly('332,112 350,112 349,96 333,96', '#c0392b'));
+  p.push(rect(333, 60, 16, 14, '#2b2118'));
+  // diff 1: lighthouse lamp lit with beam vs dark
+  if (!twin) {
+    p.push(circ(341, 67, 5, '#ffe9a8'));
+    p.push(poly('341,67 210,44 214,84', 'rgba(255,233,168,0.20)'));
   } else {
-    miss++; streak = 0; wrongMark = {x, y, side}; sndMiss();
-    score = Math.max(0, score - 25);
-    if(miss >= 5){ over = true;
-      msg('Five mistakes — the lanterns dim. Press Restart scene and look again, slower.');
-    } else msg(`✗ Nothing changed there. ${5-miss} mistakes left.`);
-    setTimeout(()=>{ wrongMark = null; draw(); }, 900);
+    p.push(circ(341, 67, 5, '#55606e'));
   }
-  draw();
+  p.push(poly('328,60 354,60 341,48', '#c0392b'));
+  // sea
+  p.push(rect(0, 168, 400, 132, '#173a52'));
+  for (let i = 0; i < 9; i++) {
+    const y = 182 + i * 13;
+    p.push(`<path d="M${(i % 3) * 26},${y} q22,-7 44,0 t44,0 t44,0 t44,0 t44,0 t44,0 t44,0 t44,0" fill="none" stroke="rgba(160,210,235,0.35)" stroke-width="2.5"/>`);
+  }
+  // moon glitter path
+  for (let i = 0; i < 6; i++) p.push(rect(38 + (i % 2) * 9, 178 + i * 17, 26 - i * 2, 3.5, 'rgba(245,227,174,0.55)'));
+  // big boat centre: diff 2, sail emblem sun vs plain
+  p.push(boat(168, 216, '#7a3b2e', '#f7ecd9'));
+  if (!twin) p.push(circ(180, 188, 8, '#e8a13a'));
+  // small boat right: diff 3, present vs gone
+  if (!twin) p.push(boat(282, 238, '#1f6f6b', '#f2dfba'));
+  // floating lanterns on the water
+  const floats = [[66, 246], [112, 266], [216, 258], [322, 272]];
+  floats.forEach(([x, y], i) => {
+    // diff 4: one floating lantern changes colour
+    const body = twin && i === 2 ? '#7fb069' : '#e8a13a';
+    p.push(ell(x, y + 9, 13, 3.5, 'rgba(232,161,58,0.35)'));
+    p.push(lantern(x, y, 10, body));
+  });
+  // pier on the left with crates
+  p.push(rect(0, 232, 96, 10, '#5b4632'));
+  for (let i = 0; i < 4; i++) p.push(rect(8 + i * 24, 242, 7, 34, '#4a3826'));
+  p.push(rect(10, 206, 26, 26, '#a87c4f', 'stroke="#7a5a35" stroke-width="2"'));
+  p.push(rect(38, 214, 22, 18, '#96683e', 'stroke="#7a5a35" stroke-width="2"'));
+  // diff 5: fish sign on the pier post vs blank board
+  p.push(rect(72, 186, 4, 46, '#4a3826'));
+  p.push(rect(58, 158, 34, 30, '#f2dfba', 'stroke="#8a6d3b" stroke-width="2"'));
+  if (!twin) {
+    p.push(ell(75, 173, 11, 6, '#1f6f6b'));
+    p.push(poly('85,173 93,166 93,180', '#1f6f6b'));
+    p.push(circ(69, 171, 1.8, '#fff'));
+  }
+  // seagulls: diff 6, three vs two
+  const gull = (x, y) => `<path d="M${x - 11},${y} q6,-7 11,0 q5,-7 11,0" fill="none" stroke="#dfe9f2" stroke-width="2.5" stroke-linecap="round"/>`;
+  p.push(gull(120, 58));
+  p.push(gull(168, 40));
+  if (!twin) p.push(gull(216, 66));
+  // lantern string from pier post toward the headland
+  p.push(`<path d="M74,158 Q210,196 336,124" fill="none" stroke="#101a2a" stroke-width="2.5"/>`);
+  p.push(lantern(140, 176, 11, '#e2543e'));
+  p.push(lantern(208, 176, 11, '#e8a13a'));
+  // diff 7: last string lantern colour
+  p.push(lantern(272, 154, 11, twin ? '#e2543e' : '#7fb069'));
+  return p.join('');
 }
-function canvasPos(ev, cv){ const r = cv.getBoundingClientRect();
-  return { x:(ev.clientX-r.left)*W/r.width, y:(ev.clientY-r.top)*H/r.height }; }
-[[cvL,0],[cvR,1]].forEach(([cv,side])=>{
-  cv.addEventListener('click', ev=>{ const p = canvasPos(ev,cv);
-    cursor = {...p, side}; pick(p.x, p.y, side); });
-  cv.addEventListener('keydown', ev=>{
-    const step = ev.shiftKey ? 4 : 16; let used = true;
-    if(ev.key==='ArrowLeft') cursor.x = Math.max(0,cursor.x-step);
-    else if(ev.key==='ArrowRight') cursor.x = Math.min(W,cursor.x+step);
-    else if(ev.key==='ArrowUp') cursor.y = Math.max(0,cursor.y-step);
-    else if(ev.key==='ArrowDown') cursor.y = Math.min(H,cursor.y+step);
-    else if(ev.key==='Enter' || ev.key===' ') pick(cursor.x, cursor.y, side);
-    else used = false;
-    cursor.side = side;
-    if(used){ ev.preventDefault(); draw(); } });
-  cv.addEventListener('focus', ()=>{ cursor.side = side; draw(); });
-});
-document.querySelectorAll('.sceneBtn').forEach(b=>
-  b.addEventListener('click', ()=> startScene(+b.dataset.scene, true)));
-$('restartBtn').addEventListener('click', ()=> startScene(scene, true));
-function useHint(){
-  if(over) return;
-  if(hints <= 0){ msg('No hints left — trust your eyes.'); return; }
-  const left = SCENES[scene].diffs.map((d,i)=>i).filter(i=>!found.has(i));
-  if(!left.length) return;
-  hints--; score = Math.max(0, score-50);
-  hintMark = left[Math.floor(Math.random()*left.length)];
-  msg('💡 A dashed ring marks one hiding place…'); draw();
-}
-$('hintBtn').addEventListener('click', useHint);
-document.addEventListener('keydown', ev=>{
-  if(ev.metaKey || ev.ctrlKey || ev.altKey) return;
-  const k = ev.key.toLowerCase();
-  if(k==='h') useHint();
-  else if(k==='r') startScene(scene, true);
-});
-$('soundBtn').addEventListener('click', e=>{
-  sound = !sound; e.target.textContent = sound ? '🔊 Sound on' : '🔇 Sound off'; });
 
-/* screenshot / test hooks: ?scene=1&found=3  ·  ?test=1 */
-const q = new URLSearchParams(location.search);
-startScene(Math.min(2, Math.max(0, +(q.get('scene')||0))), false);
-if(q.has('found')){ const n = Math.min(7, +q.get('found'));
-  for(let i=0;i<n;i++) found.add(i);
-  score = n*140; t0 = Date.now() - 94000; tick();
-  msg(n===7 ? '🎉 Scene cleared! Every difference found.'
-            : `✓ ${n} found — ${7-n} differences still hiding.`);
-  draw(); }
-if(q.has('test')){
-  const log = [];
-  for(let s=0;s<3;s++){ startScene(s,false);
-    SCENES[s].diffs.forEach((d,i)=>{ pick(d.x,d.y,i%2); });
-    log.push(`scene${s+1}:found=${found.size}/7 over=${over} score=${score}`); }
-  startScene(0,false); pick(5,435,0);
-  log.push(`miss-test:miss=${miss}`);
-  $('testout').textContent = 'TEST ' + log.join(' | ');
-  document.title = 'TEST ' + log.join(' | ');
+/* ---------- scene 3: mountain train ---------- */
+function pine(x, y, s, color = '#1e5c46') {
+  return [
+    rect(x - 3 * s, y - 12 * s, 6 * s, 12 * s, '#4a3423'),
+    poly(`${x - 20 * s},${y - 10 * s} ${x + 20 * s},${y - 10 * s} ${x},${y - 46 * s}`, color),
+    poly(`${x - 15 * s},${y - 30 * s} ${x + 15 * s},${y - 30 * s} ${x},${y - 62 * s}`, color),
+  ].join('');
+}
+function sceneTrain(twin) {
+  const p = [];
+  p.push(rect(0, 0, 400, 300, '#f2c48d'));
+  p.push(rect(0, 0, 400, 170, '#f7d9a8'));
+  // diff 1: sun position / size — big low sun vs smaller higher sun
+  if (twin) p.push(circ(66, 52, 21, '#f59e4c'));
+  else p.push(circ(66, 74, 27, '#f28c3c'));
+  // layered ridges
+  p.push(poly('0,170 80,96 160,150 250,84 340,142 400,104 400,300 0,300', '#7d9b76'));
+  p.push(poly('0,210 110,142 210,196 310,138 400,190 400,300 0,300', '#4d7a52'));
+  // waterfall on the middle ridge: diff 2, flowing vs dry rock
+  if (!twin) {
+    p.push(`<path d="M206,150 q4,34 -2,58" fill="none" stroke="#bfe3f2" stroke-width="7" stroke-linecap="round"/>`);
+    p.push(ell(204, 214, 16, 5, 'rgba(191,227,242,0.8)'));
+  } else {
+    p.push(poly('198,148 214,148 210,208 200,208', '#6b7a68'));
+  }
+  // viaduct
+  p.push(rect(0, 224, 400, 9, '#6e5640'));
+  for (let i = 0; i < 6; i++) {
+    p.push(rect(18 + i * 66, 233, 13, 67, '#5d4834'));
+    p.push(`<path d="M${31 + i * 66},300 v-40 a26,26 0 0 1 40,0 v40" fill="none" stroke="#5d4834" stroke-width="7"/>`);
+  }
+  // rails
+  p.push(rect(0, 218, 400, 4, '#3a3a3a'));
+  for (let i = 0; i < 20; i++) p.push(rect(4 + i * 20, 214, 11, 5, '#8a6d4b'));
+  // train: locomotive + two cars
+  const carY = 168;
+  // smoke: diff 3, three puffs vs one
+  p.push(circ(96, carY - 34, 9, 'rgba(255,255,255,0.9)'));
+  if (!twin) {
+    p.push(circ(82, carY - 48, 12, 'rgba(255,255,255,0.8)'));
+    p.push(circ(64, carY - 62, 15, 'rgba(255,255,255,0.65)'));
+  }
+  p.push(rect(84, carY, 66, 40, '#2e5e4e'));
+  p.push(rect(84, carY - 16, 30, 18, '#24493d'));
+  p.push(window_(90, carY - 13, 18, 13, true));
+  p.push(rect(132, carY - 24, 11, 24, '#3a3a3a'));
+  p.push(circ(137, carY - 26, 8, '#3a3a3a'));
+  // diff 4: headlamp on vs off
+  p.push(circ(88, carY + 12, 6, twin ? '#8a8a8a' : '#ffe9a8'));
+  if (!twin) p.push(poly(`84,${carY + 12} 30,${carY + 2} 30,${carY + 26}`, 'rgba(255,233,168,0.25)'));
+  p.push(rect(84, carY + 30, 66, 6, '#c0392b'));
+  // passenger cars; diff 5: middle car window count via a shuttered window
+  [158, 240].forEach((x, ci) => {
+    p.push(rect(x, carY - 4, 74, 44, ci === 0 ? '#b3543f' : '#c96a45'));
+    p.push(rect(x - 3, carY - 12, 80, 9, '#6e3a2a'));
+    for (let i = 0; i < 3; i++) {
+      const shuttered = twin && ci === 0 && i === 1;
+      p.push(window_(x + 8 + i * 24, carY + 6, 17, 18, !shuttered));
+      if (shuttered) p.push(rect(x + 8 + i * 24, carY + 6, 17, 18, '#7a4a35'));
+    }
+    p.push(rect(x, carY + 32, 74, 5, '#f2dfba'));
+  });
+  // wheels
+  [98, 128, 176, 216, 258, 298].forEach((x) => {
+    p.push(circ(x, 212, 9, '#2b2118'));
+    p.push(circ(x, 212, 3.5, '#9a9a9a'));
+  });
+  // pines in the foreground
+  p.push(pine(28, 300, 1.15));
+  p.push(pine(366, 300, 1.3));
+  p.push(pine(332, 300, 0.85, '#276b50'));
+  // diff 6: small pine on the left ridge present vs missing
+  if (!twin) p.push(pine(112, 168, 0.62));
+  // birds: diff 7, a pair vs a single bird
+  const bird = (x, y) => `<path d="M${x - 9},${y} q5,-6 9,0 q4,-6 9,0" fill="none" stroke="#5b4632" stroke-width="2.5" stroke-linecap="round"/>`;
+  p.push(bird(300, 52));
+  if (!twin) p.push(bird(336, 70));
+  // clouds
+  p.push(ell(196, 44, 34, 13, 'rgba(255,250,240,0.9)'));
+  p.push(ell(222, 38, 24, 11, 'rgba(255,250,240,0.9)'));
+  p.push(ell(120, 96, 26, 10, 'rgba(255,250,240,0.75)'));
+  return p.join('');
+}
+
+/* ---------- scene catalogue: diffs in 400x300 space ---------- */
+const SCENES = [
+  {
+    id: 'lane',
+    name: 'Teahouse Lane',
+    draw: sceneLane,
+    diffs: [
+      { x: 348, y: 42, r: 24, label: 'the moon turns crescent' },
+      { x: 109, y: 163, r: 22, label: 'a teahouse window goes dark' },
+      { x: 163, y: 170, r: 24, label: 'the hanging sign changes its character' },
+      { x: 339, y: 185, r: 24, label: 'the awning loses its stripes' },
+      { x: 150, y: 122, r: 22, label: 'the middle lantern changes colour' },
+      { x: 322, y: 102, r: 22, label: 'a lantern is missing from the string' },
+      { x: 205, y: 248, r: 24, label: 'the cat has wandered off' },
+    ],
+  },
+  {
+    id: 'harbor',
+    name: 'Harbor Lanterns',
+    draw: sceneHarbor,
+    diffs: [
+      { x: 341, y: 67, r: 24, label: 'the lighthouse lamp is out' },
+      { x: 180, y: 188, r: 22, label: 'the sail loses its sun emblem' },
+      { x: 282, y: 222, r: 30, label: 'the little boat has sailed away' },
+      { x: 216, y: 258, r: 20, label: 'a floating lantern turns green' },
+      { x: 75, y: 173, r: 22, label: 'the fish sign is blank' },
+      { x: 216, y: 66, r: 20, label: 'one gull is missing' },
+      { x: 272, y: 154, r: 20, label: 'the last string lantern changes colour' },
+    ],
+  },
+  {
+    id: 'train',
+    name: 'Mountain Train',
+    draw: sceneTrain,
+    diffs: [
+      { x: 66, y: 64, r: 32, label: 'the sun sits higher and smaller' },
+      { x: 205, y: 180, r: 26, label: 'the waterfall has dried up' },
+      { x: 74, y: 112, r: 28, label: 'the smoke puffs thin out' },
+      { x: 88, y: 180, r: 20, label: 'the headlamp is off' },
+      { x: 199, y: 183, r: 20, label: 'a carriage window is shuttered' },
+      { x: 112, y: 140, r: 24, label: 'a pine is missing from the ridge' },
+      { x: 336, y: 70, r: 20, label: 'one bird is missing' },
+    ],
+  },
+];
+/* ---------- game state ---------- */
+const MAX_MISTAKES = 5;
+const MAX_HINTS = 3;
+const state = {
+  sceneIndex: 0,
+  found: new Set(),
+  mistakes: 0,
+  hintsLeft: MAX_HINTS,
+  score: 0,
+  seconds: 0,
+  over: false,
+  finished: SCENES.map(() => false),
+  timerId: null,
+  cursor: { x: 200, y: 150 },
+};
+
+const $ = (id) => document.getElementById(id);
+const stageA = $('stage-a');
+const stageB = $('stage-b');
+const stages = [stageA, stageB];
+
+/* ---------- sound: tiny WebAudio chimes, no assets ---------- */
+let audioCtx = null;
+function tone(freq, dur, type = 'sine', gain = 0.12, delay = 0) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const t0 = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator();
+    const amp = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t0);
+    amp.gain.setValueAtTime(gain, t0);
+    amp.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(amp).connect(audioCtx.destination);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.02);
+  } catch (err) {
+    /* audio is decoration; never let it break the game */
+  }
+}
+const sfx = {
+  found() { tone(880, 0.16); tone(1318, 0.22, 'sine', 0.1, 0.09); },
+  miss() { tone(196, 0.22, 'triangle', 0.14); },
+  hint() { tone(659, 0.14); tone(988, 0.18, 'sine', 0.09, 0.08); },
+  win() { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.26, 'sine', 0.11, i * 0.11)); },
+  lose() { [392, 330, 262].forEach((f, i) => tone(f, 0.3, 'triangle', 0.12, i * 0.14)); },
+};
+
+/* ---------- rendering ---------- */
+function svgFor(scene, twin) {
+  return `<svg viewBox="0 0 400 300" role="img" aria-label="${esc(scene.name)} ${twin ? 'twin' : 'original'} picture">${scene.draw(twin)}</svg>`;
+}
+function ringEl(diff, cls = '') {
+  const el = document.createElement('div');
+  el.className = 'ring' + (cls ? ' ' + cls : '');
+  el.style.left = (diff.x / 4) + '%';
+  el.style.top = (diff.y / 3) + '%';
+  el.style.width = (diff.r * 2 / 4) + '%';
+  el.style.aspectRatio = '1';
+  return el;
+}
+function renderTabs() {
+  const nav = $('tabs');
+  nav.innerHTML = '';
+  SCENES.forEach((scene, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = `${i + 1}. ${scene.name}`;
+    if (i === state.sceneIndex) b.classList.add('active');
+    if (state.finished[i]) b.classList.add('done');
+    b.addEventListener('click', () => loadScene(i));
+    nav.appendChild(b);
+  });
+}
+function fmtTime(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+function renderHud() {
+  const scene = SCENES[state.sceneIndex];
+  $('hud-scene').textContent = `${state.sceneIndex + 1} / ${SCENES.length}`;
+  $('hud-found').textContent = `${state.found.size} / ${scene.diffs.length}`;
+  $('hud-left').textContent = String(scene.diffs.length - state.found.size);
+  $('hud-miss').textContent = `${state.mistakes} / ${MAX_MISTAKES}`;
+  $('hud-hints').textContent = String(state.hintsLeft);
+  $('hud-time').textContent = fmtTime(state.seconds);
+  $('hud-score').textContent = String(state.score);
+  $('btn-hint').disabled = state.over || state.hintsLeft <= 0;
+  $('btn-next').disabled = !(state.over && state.sceneIndex < SCENES.length - 1);
+}
+function banner(msg) {
+  $('banner').textContent = msg;
+}
+function paintRings() {
+  const scene = SCENES[state.sceneIndex];
+  stages.forEach((stage) => {
+    stage.querySelectorAll('.ring:not(.hintring)').forEach((el) => el.remove());
+    state.found.forEach((i) => stage.appendChild(ringEl(scene.diffs[i])));
+  });
+}
+function loadScene(index) {
+  state.sceneIndex = index;
+  state.found = new Set();
+  state.mistakes = 0;
+  state.hintsLeft = MAX_HINTS;
+  state.seconds = 0;
+  state.over = false;
+  state.cursor = { x: 200, y: 150 };
+  const scene = SCENES[index];
+  stageA.innerHTML = svgFor(scene, false);
+  stageB.innerHTML = svgFor(scene, true);
+  stages.forEach((stage) => {
+    const dot = document.createElement('div');
+    dot.className = 'cursor-dot';
+    stage.appendChild(dot);
+  });
+  banner(`${scene.name}: find all ${scene.diffs.length} differences.`);
+  renderTabs();
+  renderHud();
+  startTimer();
+}
+function startTimer() {
+  stopTimer();
+  state.timerId = setInterval(() => {
+    if (!state.over) {
+      state.seconds += 1;
+      $('hud-time').textContent = fmtTime(state.seconds);
+    }
+  }, 1000);
+}
+function stopTimer() {
+  if (state.timerId !== null) clearInterval(state.timerId);
+  state.timerId = null;
+}
+/* ---------- guessing ---------- */
+function guess(x, y, stage) {
+  if (state.over) return;
+  const scene = SCENES[state.sceneIndex];
+  let hit = -1;
+  let best = Infinity;
+  scene.diffs.forEach((d, i) => {
+    if (state.found.has(i)) return;
+    const dist = Math.hypot(d.x - x, d.y - y);
+    if (dist <= d.r && dist < best) { best = dist; hit = i; }
+  });
+  if (hit >= 0) {
+    state.found.add(hit);
+    const speedBonus = Math.max(0, 60 - state.seconds);
+    state.score += 100 + speedBonus;
+    sfx.found();
+    paintRings();
+    const left = scene.diffs.length - state.found.size;
+    banner(left > 0
+      ? `Found it — ${scene.diffs[hit].label}. ${left} to go.`
+      : `That was the last one — ${scene.diffs[hit].label}.`);
+    if (left === 0) endScene(true);
+  } else {
+    state.mistakes += 1;
+    state.score = Math.max(0, state.score - 25);
+    sfx.miss();
+    const cross = document.createElement('div');
+    cross.className = 'cross';
+    cross.textContent = '✕';
+    cross.style.left = (x / 4) + '%';
+    cross.style.top = (y / 3) + '%';
+    stage.appendChild(cross);
+    setTimeout(() => cross.remove(), 900);
+    const left = MAX_MISTAKES - state.mistakes;
+    banner(left > 0
+      ? `Nothing different there. ${left} mistake${left === 1 ? '' : 's'} left.`
+      : 'That was the fifth mistake.');
+    if (state.mistakes >= MAX_MISTAKES) endScene(false);
+  }
+  renderHud();
+}
+function endScene(won) {
+  state.over = true;
+  stopTimer();
+  const scene = SCENES[state.sceneIndex];
+  if (won) {
+    state.finished[state.sceneIndex] = true;
+    const bonus = Math.max(0, 300 - state.seconds * 2) + state.hintsLeft * 40;
+    state.score += bonus;
+    sfx.win();
+    const allDone = state.finished.every(Boolean);
+    banner(allDone
+      ? `🏆 All three scenes cleared in ${fmtTime(state.seconds)} — final score ${state.score}. The teahouses match again.`
+      : `🎉 ${scene.name} cleared in ${fmtTime(state.seconds)} (+${bonus} bonus). Pick the next scene above.`);
+  } else {
+    sfx.lose();
+    // Reveal what was missed so the player learns the scene.
+    scene.diffs.forEach((d, i) => {
+      if (!state.found.has(i)) stages.forEach((s) => s.appendChild(ringEl(d, 'hintring')));
+    });
+    banner(`Out of mistakes in ${scene.name}. The gold rings show what was left — restart and try again.`);
+  }
+  renderTabs();
+  renderHud();
+}
+function useHint() {
+  if (state.over || state.hintsLeft <= 0) return;
+  const scene = SCENES[state.sceneIndex];
+  const remaining = scene.diffs.map((d, i) => i).filter((i) => !state.found.has(i));
+  if (remaining.length === 0) return;
+  state.hintsLeft -= 1;
+  state.score = Math.max(0, state.score - 40);
+  const pick = remaining[Math.floor(Math.random() * remaining.length)];
+  sfx.hint();
+  stages.forEach((stage) => {
+    const ring = ringEl(scene.diffs[pick], 'hintring');
+    stage.appendChild(ring);
+    setTimeout(() => ring.remove(), 2700);
+  });
+  banner(`Hint: look where the gold ring pulses — ${scene.diffs[pick].label}.`);
+  renderHud();
+}
+
+/* ---------- input: pointer + keyboard ---------- */
+function stagePoint(stage, clientX, clientY) {
+  const r = stage.getBoundingClientRect();
+  return {
+    x: Math.min(400, Math.max(0, (clientX - r.left) / r.width * 400)),
+    y: Math.min(300, Math.max(0, (clientY - r.top) / r.height * 300)),
+  };
+}
+stages.forEach((stage) => {
+  stage.addEventListener('click', (ev) => {
+    const pt = stagePoint(stage, ev.clientX, ev.clientY);
+    state.cursor = pt;
+    guess(pt.x, pt.y, stage);
+  });
+  stage.addEventListener('focus', () => showCursor(stage));
+  stage.addEventListener('blur', () => hideCursors());
+  stage.addEventListener('keydown', (ev) => {
+    const step = ev.shiftKey ? 24 : 8;
+    const c = state.cursor;
+    if (ev.key === 'ArrowLeft') c.x = Math.max(0, c.x - step);
+    else if (ev.key === 'ArrowRight') c.x = Math.min(400, c.x + step);
+    else if (ev.key === 'ArrowUp') c.y = Math.max(0, c.y - step);
+    else if (ev.key === 'ArrowDown') c.y = Math.min(300, c.y + step);
+    else if (ev.key === 'Enter' || ev.key === ' ') {
+      ev.preventDefault();
+      guess(c.x, c.y, stage);
+      return;
+    } else if (ev.key === 'h' || ev.key === 'H') {
+      useHint();
+      return;
+    } else {
+      return;
+    }
+    ev.preventDefault();
+    showCursor(stage);
+  });
+});
+function showCursor(stage) {
+  hideCursors();
+  const dot = stage.querySelector('.cursor-dot');
+  if (!dot) return;
+  dot.style.display = 'block';
+  dot.style.left = (state.cursor.x / 4) + '%';
+  dot.style.top = (state.cursor.y / 3) + '%';
+}
+function hideCursors() {
+  document.querySelectorAll('.cursor-dot').forEach((d) => { d.style.display = 'none'; });
+}
+
+$('btn-hint').addEventListener('click', useHint);
+$('btn-restart').addEventListener('click', () => loadScene(state.sceneIndex));
+$('btn-next').addEventListener('click', () => {
+  if (state.sceneIndex < SCENES.length - 1) loadScene(state.sceneIndex + 1);
+});
+
+loadScene(0);
+
+/* Screenshot hook: ?shot=<scene 1-3>&found=<n> poses a mid-game state. */
+const shotParams = new URLSearchParams(location.search);
+if (shotParams.has('shot')) {
+  const idx = Math.min(SCENES.length - 1, Math.max(0, Number(shotParams.get('shot')) - 1));
+  loadScene(idx);
+  const n = Math.min(SCENES[idx].diffs.length, Math.max(0, Number(shotParams.get('found') || 0)));
+  for (let i = 0; i < n; i++) guess(SCENES[idx].diffs[i].x, SCENES[idx].diffs[i].y, stageA);
+  state.seconds = 42;
+  renderHud();
+  stopTimer();
+}
+
+/* Headless self-check hook: ?test=1 plays scene 1 perfectly, then reports. */
+if (new URLSearchParams(location.search).get('test') === '1') {
+  const scene = SCENES[0];
+  scene.diffs.forEach((d) => guess(d.x, d.y, stageA));
+  const report = {
+    found: state.found.size,
+    total: scene.diffs.length,
+    mistakes: state.mistakes,
+    over: state.over,
+    score: state.score,
+  };
+  document.title = 'TEST ' + JSON.stringify(report);
+  const pre = document.createElement('pre');
+  pre.id = 'test-report';
+  pre.textContent = JSON.stringify(report);
+  document.body.appendChild(pre);
 }
 </script>
 </body>
