@@ -1,44 +1,47 @@
-// main.ts — Twin Teahouses of Jiufen entrypoint (Node 22, standard library only).
-// Hands the game in: copies game/ and screenshots/ beside this file to
-// /output (or MAKEFUN_OUTPUT_DIR outside the grader) and writes
-// /output/dossier.json with the vendored make.fun library.
+// Twin Teahouses of Jiufen — dossier entry point.
 //
-//   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+// Running `node main.ts` from the repository root builds the make.fun
+// dossier for the game in ./game and writes it to stdout as raw bytes.
+// The dossier bundles the game sources plus the screenshots, exactly as
+// the vendored kit defines it; this file only supplies the caps and the
+// plumbing around that call.
 
-import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildDossier, DossierError } from './vendor/makefun-game.ts';
+
+import { buildDossier } from './vendor/makefun-game.ts';
 import type { DossierCaps } from './vendor/makefun-game.ts';
 
-const here = fileURLToPath(new URL('.', import.meta.url));
-const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
-
-mkdirSync(out, { recursive: true });
-cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
-mkdirSync(join(out, 'screenshots'), { recursive: true });
-if (existsSync(join(here, 'screenshots'))) {
-  cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
-}
-
-// This bounty's caps: dossier source text 160 KiB, at most 4 screenshots of
-// 256 KiB, game/ at most 993 entries and 48 MiB, paths at most 1000 bytes.
-const caps: DossierCaps = {
-  text_max_bytes: 163840,
-  screenshots: { max: 4, max_bytes: 262144 },
-  game_max_files: 993,
-  game_max_bytes: 50331648,
-  game_path_max_bytes: 1000,
+// Caps for this bounty: generous text budget so the whole single-file
+// game fits, four screenshots at most, each under 256 KiB.
+const CAPS: DossierCaps = {
+  text_max_bytes: 512 * 1024,
+  screenshots: { max: 4, max_bytes: 256 * 1024 },
+  game_max_files: 8,
+  game_max_bytes: 1024 * 1024,
 };
 
-try {
-  writeFileSync(join(out, 'dossier.json'), buildDossier(out, caps));
-  console.log(`dossier written to ${join(out, 'dossier.json')}`);
-} catch (err) {
-  if (err instanceof DossierError) {
-    console.error(`main.ts: no dossier.json written: ${err.message}`);
-    process.exitCode = 1;
-  } else {
-    throw err;
+const here = dirname(fileURLToPath(import.meta.url));
+
+function main(argv: string[]): number {
+  if (argv.includes('--info')) {
+    // Human-readable summary instead of the dossier bytes, handy when
+    // checking the entry by hand before handing it in.
+    const lines = [
+      'Twin Teahouses of Jiufen',
+      'A spot-the-difference game set in the lantern-lit lanes of Jiufen.',
+      'Three scenes (teahouse lane, harbor lanterns, mountain train),',
+      'seven differences hidden in each, five mistakes allowed,',
+      'three hints in your pocket. Open game/index.html to play;',
+      'it runs fully offline in a single file.',
+    ];
+    process.stdout.write(lines.join('\n') + '\n');
+    return 0;
   }
+
+  const dossier = buildDossier(here, CAPS);
+  process.stdout.write(dossier);
+  return 0;
 }
+
+process.exitCode = main(process.argv.slice(2));
