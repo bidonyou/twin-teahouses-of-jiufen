@@ -57,7 +57,7 @@
   <button id="restartBtn">↺ Restart scene</button>
   <button id="soundBtn">🔊 Sound on</button>
 </div>
-<div id="msg">Click a difference on either painting. Arrow keys + Enter work too.</div>
+<div id="msg" aria-live="polite">Click a difference on either painting. Arrow keys + Enter work too; H = hint, R = restart.</div>
 <div id="help">Each scene hides <b>7 differences</b>: a lantern's colour, a lit window, a missing cat, a clock that lies…
   Five mistakes end the scene. Faster finds and streaks score more; a hint rings one hiding place.
   Finish all three scenes for the Lantern Keeper's seal. No network, no libraries — every brushstroke is code.</div>
@@ -457,7 +457,7 @@ function canvasPos(ev, cv){ const r = cv.getBoundingClientRect();
 document.querySelectorAll('.sceneBtn').forEach(b=>
   b.addEventListener('click', ()=> startScene(+b.dataset.scene, true)));
 $('restartBtn').addEventListener('click', ()=> startScene(scene, true));
-$('hintBtn').addEventListener('click', ()=>{
+function useHint(){
   if(over) return;
   if(hints <= 0){ msg('No hints left — trust your eyes.'); return; }
   const left = SCENES[scene].diffs.map((d,i)=>i).filter(i=>!found.has(i));
@@ -465,6 +465,13 @@ $('hintBtn').addEventListener('click', ()=>{
   hints--; score = Math.max(0, score-50);
   hintMark = left[Math.floor(Math.random()*left.length)];
   msg('💡 A dashed ring marks one hiding place…'); draw();
+}
+$('hintBtn').addEventListener('click', useHint);
+document.addEventListener('keydown', ev=>{
+  if(ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  const k = ev.key.toLowerCase();
+  if(k==='h') useHint();
+  else if(k==='r') startScene(scene, true);
 });
 $('soundBtn').addEventListener('click', e=>{
   sound = !sound; e.target.textContent = sound ? '🔊 Sound on' : '🔇 Sound off'; });
